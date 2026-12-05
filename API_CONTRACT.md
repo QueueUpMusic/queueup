@@ -86,6 +86,7 @@ Additional error fields may be included (e.g., `errors` for form validation).
 ### Pending/Unapproved Users
 - Can authenticate (`/api/v1/session/`)
 - Can check onboarding state (`/api/v1/onboarding/`)
+- Can manage native push registration and acknowledge the native push prompt
 - CANNOT access most endpoints (403 Forbidden)
 - Must be approved by staff via `/api/v1/staff/players/<pk>/action/` with `action: approve`
 
@@ -386,15 +387,15 @@ dashboard cards or anonymous/authentication behavior.
 | POST | `/api/v1/onboarding/season-welcome/` | Required | Acknowledge season welcome |
 | POST | `/api/v1/onboarding/voting-guide/` | Required | Acknowledge voting guide |
 | POST | `/api/v1/onboarding/submission-rules/` | Required | Accept submission rules |
-| POST | `/api/v1/onboarding/native-push-prompt/` | Required | Record the native notification opt-in prompt choice |
+| POST | `/api/v1/onboarding/native-push-prompt/` | Required (pending ok) | Record the native notification opt-in prompt choice |
 | POST | `/api/v1/profile/` | Required | Update the authenticated user's display name and/or email |
 | POST,DELETE | `/api/v1/profile/picture/` | Required | Set/remove profile picture |
 | GET | `/api/v1/notifications/` | Required | Get notification preferences |
 | POST,DELETE | `/api/v1/push/subscriptions/` | Required | Manage push subscriptions |
-| POST | `/api/v1/mobile/push/register/` | Required | Register or refresh an Expo native device token |
-| POST | `/api/v1/mobile/push/unregister/` | Required | Unregister the authenticated native device token |
-| POST | `/api/v1/mobile/push/disable/` | Required | Disable QueueUp native notifications for this user and device |
-| POST | `/api/v1/mobile/push/status/` | Required | Check whether this native device token is active for the authenticated user |
+| POST | `/api/v1/mobile/push/register/` | Required (pending ok) | Register or refresh an Expo native device token |
+| POST | `/api/v1/mobile/push/unregister/` | Required (pending ok) | Unregister the authenticated native device token |
+| POST | `/api/v1/mobile/push/disable/` | Required (pending ok) | Disable QueueUp native notifications for this user and device |
+| POST | `/api/v1/mobile/push/status/` | Required (pending ok) | Check whether this native device token is active for the authenticated user |
 
 Native registration accepts JSON with required `expo_push_token`,
 `installation_id` (a stable app-install identifier), and `platform` (`ios` or
@@ -413,9 +414,9 @@ the QueueUp preference and this installation, while `unregister` disables only
 the current installation and preserves the account preference. Status reports
 whether the supplied token is active for the authenticated user.
 
-The onboarding response also includes `native_push_prompt_seen`, an
-account-level acknowledgement independent of the submission and voting guides.
-Clients should show the native notification invitation only when this value is
+The onboarding response includes `native_push_prompt_seen` and
+`native_notifications_enabled` before and after approval.
+Clients should show the native notification invitation only when both values are
 false. `POST /api/v1/onboarding/native-push-prompt/` records either an opt-in
 or a Not now choice; it does not grant OS permission or register a device.
 

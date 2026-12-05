@@ -2768,8 +2768,7 @@ class V70MembershipTests(TestCase):
         self.assertRedirects(self.client.get(reverse('home')), reverse('waiting_approval'))
         self.assertEqual(self.client.get(reverse('notification_settings')).status_code, 200)
 
-    @patch('league.views.send_user_push')
-    def test_staff_can_approve_user_and_push_only_once(self, mocked_push):
+    def test_staff_can_approve_user_and_preserves_approval_timestamp(self):
         staff = User.objects.create_user('staff', password='x', is_staff=True)
         player = User.objects.create_user('pending', password='x')
         self.client.force_login(staff)
@@ -2779,19 +2778,10 @@ class V70MembershipTests(TestCase):
         self.assertTrue(player.profile.approved)
         self.assertIsNotNone(player.profile.approved_at)
         approved_at = player.profile.approved_at
-        mocked_push.assert_called_once_with(
-            player,
-            f'user:{player.pk}:approved',
-            'You’re approved!',
-            'Your QueueUp account is ready. Tap to enter the league.',
-            '/home/',
-        )
-
         self.client.post(reverse('user_action', args=[player.pk, 'approve']))
 
         player.profile.refresh_from_db()
         self.assertEqual(player.profile.approved_at, approved_at)
-        mocked_push.assert_called_once()
 
     def test_staff_can_deactivate_and_reactivate_user(self):
         staff = User.objects.create_user('active-staff', password='x', is_staff=True)
@@ -2809,10 +2799,7 @@ class V70MembershipTests(TestCase):
         self.assertRedirects(second, reverse('control_users'))
         self.assertTrue(player.is_active)
 
-    @patch('league.views.send_user_push')
-    def test_staff_flag_toggle_preserves_automatic_approval_behavior(
-        self, mocked_push,
-    ):
+    def test_staff_flag_toggle_preserves_automatic_approval_behavior(self):
         staff = User.objects.create_user('staff-manager', password='x', is_staff=True)
         player = User.objects.create_user('future-staff', password='x')
         self.client.force_login(staff)
@@ -2825,7 +2812,6 @@ class V70MembershipTests(TestCase):
         self.assertTrue(player.is_staff)
         self.assertTrue(player.profile.approved)
         self.assertIsNotNone(player.profile.approved_at)
-        mocked_push.assert_not_called()
 
         self.client.post(action_url)
         player.refresh_from_db()

@@ -26,6 +26,8 @@ def native_mobile_route(route):
     route = route.strip()
     if route in ('', '/', '/home', '/home/'):
         return '/'
+    if route in ('/control/users', '/control/users/', '/admin/players', '/admin/players/'):
+        return '/admin/players'
     stats_match = re.fullmatch(r'/stats/([^/]+)/?', route)
     if stats_match:
         return f"/profile/{quote(stats_match.group(1), safe='')}"

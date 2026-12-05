@@ -78,4 +78,7 @@ class NativePushInstallationTests(TestCase):
         self.assertEqual(native_mobile_route('/stats/alice/'), '/profile/alice')
         self.assertEqual(native_mobile_route('/seasons/4/recap/'), '/season/4/recap')
         self.assertEqual(native_mobile_route('/round/12/vote/'), '/round/12/vote')
+        self.assertEqual(native_mobile_route('/control/users/'), '/admin/players')
+        self.assertEqual(native_mobile_route('/admin/players'), '/admin/players')
+        self.assertEqual(native_mobile_route('/admin/players/delete'), '/')
         self.assertEqual(native_mobile_route('/not-a-mobile-route/'), '/')

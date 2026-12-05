@@ -103,7 +103,7 @@ def accept_submission_rules(request):
 
 
 @api_methods('POST')
-@api_user_required
+@api_user_required(allow_pending=True)
 def acknowledge_native_push_prompt(request):
     profile = request.user.profile
     profile.native_push_prompt_seen_at = timezone.now()
@@ -214,7 +214,7 @@ def push_subscriptions(request):
 
 
 @api_methods('POST')
-@api_user_required
+@api_user_required(allow_pending=True)
 def register_native_push(request):
     body = _json_body(request)
     if body is None:
@@ -227,7 +227,7 @@ def register_native_push(request):
 
 
 @api_methods('POST')
-@api_user_required
+@api_user_required(allow_pending=True)
 def unregister_native_push(request):
     body = _json_body(request)
     if body is None:
@@ -236,7 +236,7 @@ def unregister_native_push(request):
 
 
 @api_methods('POST')
-@api_user_required
+@api_user_required(allow_pending=True)
 def disable_native_push(request):
     body = _json_body(request)
     if body is None:
@@ -245,7 +245,7 @@ def disable_native_push(request):
 
 
 @api_methods('POST')
-@api_user_required
+@api_user_required(allow_pending=True)
 def native_push_status(request):
     body = _json_body(request)
     if body is None:

@@ -9,7 +9,6 @@ from django.urls import reverse
 
 from ..forms import BadgeForm, HomepageCountdownForm, NotificationBlastForm, RoundForm, SeasonForm
 from ..models import Badge, HomepageCountdown, NativeNotificationDelivery, NativePushDevice, NotificationBlast, NotificationDelivery, PushSubscription, Round, Season, SpotifyConnection
-from ..push import send_user_push
 from ..realtime import broadcast
 from ..services import badges as badge_service
 from ..services import notification_blasts as blast_service
@@ -369,19 +368,13 @@ def user_action(request, pk):
         return error('invalid_request', 'Action is required.', 400)
 
     try:
-        result = membership_service.apply_membership_action(
+        target = membership_service.apply_membership_action(
             target, action, request.user,
         )
     except membership_service.SelfAccessChangeNotAllowed:
         return error('self_access_change_not_allowed', 'You cannot remove your own access.', 403)
     except membership_service.UnknownMembershipAction:
         return error('unknown_action', 'Unknown action.', 400)
-
-    if action == 'approve' and result.approved_now:
-        send_user_push(
-            target, f'user:{target.pk}:approved', 'You’re approved!',
-            'Your QueueUp account is ready. Tap to enter the league.', '/home/'
-        )
 
     return success({
         'user_id': target.pk,

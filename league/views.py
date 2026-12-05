@@ -47,7 +47,6 @@ from .services import media as media_service
 from .services.account_deletion import delete_account
 from .services import submissions as submission_service
 from .services import votes as vote_service
-from .push import send_user_push
 from .voting import voting_progress
 
 
@@ -64,10 +63,9 @@ def signup(request):
         return redirect('home')
     form = SignupForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        user = form.save()
-        profile = membership_service.initialize_user_membership(user)
+        user = membership_service.create_member(form)
         login(request, user)
-        return redirect('home' if profile.approved else 'waiting_approval')
+        return redirect('home' if user.profile.approved else 'waiting_approval')
     return render(request, 'league/signup.html', {'form': form})
 
 
@@ -442,6 +440,7 @@ def notification_settings(request):
 
 
 staff_required = user_passes_test(lambda u: u.is_staff)
+players_admin_required = user_passes_test(lambda u: u.is_active and (u.is_staff or u.is_superuser))
 
 
 @staff_required
@@ -487,7 +486,7 @@ def control_badges(request):
     })
 
 
-@staff_required
+@players_admin_required
 def control_users(request):
     query = request.GET.get('q', '').strip()
     users = staff_service.players(query)
@@ -731,12 +730,12 @@ def round_archive(request, pk):
 def round_delete(request, pk):
     rnd = get_object_or_404(Round, pk=pk); prompt=rnd.prompt; rnd.delete(); messages.success(request, f'Deleted “{prompt}”.'); broadcast('round_deleted', round_id=pk); return redirect('control_rounds')
 
-@staff_required
+@players_admin_required
 @require_POST
 def user_action(request, pk, action):
     target = get_object_or_404(User, pk=pk)
     try:
-        result = membership_service.apply_membership_action(
+        membership_service.apply_membership_action(
             target, action, request.user,
         )
     except membership_service.SelfAccessChangeNotAllowed:
@@ -745,8 +744,6 @@ def user_action(request, pk, action):
     except membership_service.UnknownMembershipAction:
         return HttpResponseBadRequest('Unknown action')
     if action == 'approve':
-        if result.approved_now:
-            send_user_push(target, f'user:{target.pk}:approved', 'You’re approved!', 'Your QueueUp account is ready. Tap to enter the league.', '/home/')
         messages.success(request, f'Approved {target.username}.')
         return redirect('control_users')
     messages.success(request, f'Updated {target.username}.')

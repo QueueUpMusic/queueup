@@ -77,8 +77,7 @@ def signup(request):
     if not form.is_valid():
         return _form_error_response(form)
 
-    user = form.save()
-    profile = membership_service.initialize_user_membership(user)
+    user = membership_service.create_member(form)
     login(request, user)
     return success(_session_response(user))
 
