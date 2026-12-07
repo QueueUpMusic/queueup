@@ -38,8 +38,8 @@ def native_mobile_route(route):
         return route.rstrip('/')
     if re.fullmatch(r'/season/\d+/recap/?', route):
         return route.rstrip('/')
-    if route == '/profile' or re.fullmatch(r'/profile/[A-Za-z0-9_.-]+/?', route):
-        return route.rstrip('/') or '/profile'
+    if re.fullmatch(r'/profile(?:/[A-Za-z0-9_.-]+)?/?', route):
+        return route.rstrip('/')
     return '/'
 
 

@@ -75,6 +75,8 @@ class NativePushInstallationTests(TestCase):
 
     def test_shared_web_destinations_are_normalized_for_native_payloads(self):
         self.assertEqual(native_mobile_route('/home/'), '/')
+        self.assertEqual(native_mobile_route('/profile'), '/profile')
+        self.assertEqual(native_mobile_route('/profile/'), '/profile')
         self.assertEqual(native_mobile_route('/stats/alice/'), '/profile/alice')
         self.assertEqual(native_mobile_route('/seasons/4/recap/'), '/season/4/recap')
         self.assertEqual(native_mobile_route('/round/12/vote/'), '/round/12/vote')

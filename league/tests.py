@@ -44,6 +44,7 @@ from .services import votes as vote_service
 from .voting import voting_progress
 from .forms import NotificationBlastForm
 from .services.countdowns import active_homepage_countdown
+from .services.native_push import register_device
 from .services.notification_blasts import event_key_for_blast, send_due_blasts
 
 
@@ -4848,6 +4849,33 @@ class NotificationBlastTests(QueueUpTestMixin, TestCase):
         self.assertEqual(event_key_for_blast(blast), f'admin-blast:{blast.pk}')
         send_push.assert_called_once()
         self.assertEqual(send_push.call_args.args[0].count(), 2)
+
+    @patch('league.services.notification_blasts.send_push', return_value={'sent': 0})
+    @patch('requests.post')
+    def test_profile_blast_sends_canonical_expo_route(self, expo_post, _send_push):
+        register_device(self.alice, {
+            'expo_push_token': 'ExponentPushToken[blast-profile]',
+            'installation_id': 'blast-profile',
+            'platform': 'ios',
+        })
+        expo_post.return_value.json.return_value = {'data': [{'status': 'ok', 'id': 'ticket'}]}
+        self.client.force_login(self.staff)
+
+        for destination in ('/profile', '/profile/'):
+            with self.subTest(destination=destination):
+                expo_post.reset_mock()
+                self.client.post(reverse('notification_create'), {
+                    'title': 'Profile', 'body': 'Open your profile', 'destination': destination,
+                    'audience': 'approved', 'action': 'send_now',
+                })
+                blast = NotificationBlast.objects.get(destination=destination)
+                self.client.post(reverse('notification_confirm', args=[blast.pk]))
+
+                expo_post.assert_called_once()
+                payload, = expo_post.call_args.kwargs['json']
+                self.assertEqual(payload['data'], {
+                    'type': 'admin-blast', 'event_key': event_key_for_blast(blast), 'route': '/profile',
+                })
 
     def test_send_now_draft_can_return_to_editing(self):
         self.client.force_login(self.staff)
