@@ -85,6 +85,19 @@ EMAIL_CA_FILE=/run/secrets/smtp-ca.crt
 Only trust a CA certificate obtained from the SMTP provider or server
 administrator through a verified channel.
 
+#### Expo Web on a separate hostname
+
+On the production Django service, add `api.playqueueup.com` to
+`ALLOWED_HOSTS`, keeping the existing hostname and health-check hosts.
+Set `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` to include
+`https://app.playqueueup.com` and set `COOKIE_SECURE=1` for the HTTPS service.
+Use the matching staging web origin on the staging backend. These lists accept
+comma-separated origins. An empty CORS allowlist disables cross-origin access.
+
+In Cloudflare Tunnel, route the API hostname to the same local Django service
+and existing port used by the legacy hostname. Preserve the public Host and
+forwarded HTTPS scheme, and bypass shared caching for the API.
+
 ### 2) Start the stack
 
 QueueUp uses Docker Compose with three services:
