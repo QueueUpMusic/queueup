@@ -77,6 +77,9 @@ WEBPUSH_CONTACT = os.getenv('WEBPUSH_CONTACT', 'mailto:admin@example.com')
 PUBLIC_URL = os.getenv('PUBLIC_URL', 'http://127.0.0.1:8080').rstrip('/')
 SPOTIFY_REDIRECT_URI = os.getenv('SPOTIFY_REDIRECT_URI', f'{PUBLIC_URL}/control/spotify/callback/')
 
+# Public Expo origin used for reset links (for example https://app.playqueueup.com).
+EXPO_WEB_ORIGIN = os.getenv('EXPO_WEB_ORIGIN', '').strip().rstrip('/')
+
 # Password-reset email delivery. Development defaults to the console backend so
 # a local install never attempts to use credentials that have not been set.
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')

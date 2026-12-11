@@ -2,6 +2,7 @@
 
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
+from django.core.cache import cache
 from django.db import transaction
 
 from ..models import AnonymousParticipant, Submission, UserProfile, Vote
@@ -17,6 +18,19 @@ def _delete_user_sessions(user_id):
             session.delete()
 
 
+def validate_deletion_attempt(form, user):
+    rate_key = f'account-delete-failures:{user.pk}'
+    failures = cache.get(rate_key, 0)
+    if failures >= 5:
+        form.add_error(None, 'Too many unsuccessful attempts. Please try again later.')
+        return False
+    if form.is_valid():
+        cache.delete(rate_key)
+        return True
+    cache.set(rate_key, failures + 1, 15 * 60)
+    return False
+
+
 @transaction.atomic
 def delete_account(user):
     """Delete personal records and retain only unlinked anonymous league history.
@@ -25,7 +39,9 @@ def delete_account(user):
     email, or deletion token. It exists only to keep one deleted person's ballot
     separate from another deleted person's ballot.
     """
-    locked_user = User.objects.select_for_update().get(pk=user.pk)
+    locked_user = User.objects.select_for_update().filter(pk=user.pk).first()
+    if locked_user is None:
+        return None
     anonymous = AnonymousParticipant.objects.create()
 
     picture_name = ''

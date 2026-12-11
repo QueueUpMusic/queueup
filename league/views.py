@@ -10,7 +10,6 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
-from django.core.cache import cache
 from django.db import models
 from django.db.models import Count
 from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
@@ -44,7 +43,7 @@ from .services import notifications as notification_service
 from .services import countdowns as countdown_service
 from .services import notification_blasts as blast_service
 from .services import media as media_service
-from .services.account_deletion import delete_account
+from .services.account_deletion import delete_account, validate_deletion_attempt
 from .services import submissions as submission_service
 from .services import votes as vote_service
 from .voting import voting_progress
@@ -300,18 +299,10 @@ def profile_edit(request):
 @ensure_csrf_cookie
 def account_delete(request):
     form = AccountDeletionForm(request.POST or None, user=request.user)
-    if request.method == 'POST':
-        rate_key = f'account-delete-failures:{request.user.pk}'
-        failures = cache.get(rate_key, 0)
-        if failures >= 5:
-            form.add_error(None, 'Too many unsuccessful attempts. Please try again later.')
-        elif form.is_valid():
-            cache.delete(rate_key)
-            delete_account(request.user)
-            logout(request)
-            return redirect('account_deleted')
-        else:
-            cache.set(rate_key, failures + 1, 15 * 60)
+    if request.method == 'POST' and validate_deletion_attempt(form, request.user):
+        delete_account(request.user)
+        logout(request)
+        return redirect('account_deleted')
     return render(request, 'league/account_delete.html', {'form': form})
 
 
