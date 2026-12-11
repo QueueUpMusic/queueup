@@ -12,8 +12,8 @@ CORS_ALLOWED_ORIGINS = [
     origin.strip() for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',') if origin.strip()
 ]
 CORS_ALLOW_CREDENTIALS = True
-# Expo submits the legacy reset form and follows its redirect to the sent page.
-CORS_URLS_REGEX = r'^/(?:api/v1/|password-reset/(?:sent/)?$)'
+# Keep the legacy reset form and season-specific welcome endpoint available to Expo.
+CORS_URLS_REGEX = r'^/(?:api/v1/|api/seasons/\d+/welcome-seen/$|password-reset/(?:sent/)?$)'
 CORS_ALLOW_HEADERS = (*default_headers, 'x-queueup-raw-upload', 'x-queueup-filename')
 
 INSTALLED_APPS = [

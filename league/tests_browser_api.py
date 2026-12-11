@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from league.models import PushSubscription
+from league.models import PushSubscription, Season, SeasonWelcome
 from league.push import send_push
 
 
@@ -65,6 +65,33 @@ class BrowserApiTests(TestCase):
         self.assertIn('x-csrftoken', headers)
         self.assertIn('x-queueup-raw-upload', headers)
         self.assertIn('x-queueup-filename', headers)
+
+    def test_browser_can_acknowledge_the_displayed_season(self):
+        now = timezone.now()
+        season = Season.objects.create(
+            name='Welcome', starts_at=now, ends_at=now + timedelta(days=1),
+        )
+        url = f'/api/seasons/{season.pk}/welcome-seen/'
+        args = {'secure': True, 'HTTP_ORIGIN': WEB_ORIGIN}
+        preflight = self.browser.options(
+            url,
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST',
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS='x-csrftoken',
+            **args,
+        )
+        self.assertEqual(preflight.status_code, 200)
+        self.assertEqual(preflight['Access-Control-Allow-Origin'], WEB_ORIGIN)
+        self.assertEqual(preflight['Access-Control-Allow-Credentials'], 'true')
+
+        self.user.profile.approved = True
+        self.user.profile.save(update_fields=['approved'])
+        self.browser.force_login(self.user)
+        self.assertEqual(self.browser.post(url, **args).status_code, 403)
+        token = self.browser.get('/api/v1/auth/csrf/', **args).json()['data']['csrf_token']
+        result = self.browser.post(url, HTTP_X_CSRFTOKEN=token, **args)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result['Access-Control-Allow-Origin'], WEB_ORIGIN)
+        self.assertTrue(SeasonWelcome.objects.filter(user=self.user, season=season).exists())
 
     def test_cors_is_scoped_to_configured_origins_and_paths(self):
         for path, origin in (
