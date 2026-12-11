@@ -31,6 +31,8 @@ class ExpoAccountTests(TestCase):
         self.assertEqual(html.mimetype, 'text/html')
         self.assertIn(f'href="{escape(link, quote=True)}"', html.content)
         self.assertIn('return to the app afterward', html.content)
+        self.assertIn('/static/league/apple-touch-icon-v5.5.4.png', html.content)
+        self.assertIn('name="color-scheme" content="dark"', html.content)
         url = urlsplit(link)
         self.assertEqual(url.netloc, 'app.example.com')
         self.assertEqual(url.path, '/reset-password')
