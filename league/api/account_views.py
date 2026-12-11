@@ -175,10 +175,11 @@ def profile_picture(request):
 
 
 @api_methods('GET')
-@api_user_required
+@api_user_required(allow_pending=True)
 def notification_preferences(request):
     subscriptions = request.user.push_subscriptions.order_by('created_at')
     return success({
+        'expo_web_push_supported': bool(settings.WEBPUSH_PUBLIC_KEY and settings.WEBPUSH_PRIVATE_KEY),
         'webpush_public_key': settings.WEBPUSH_PUBLIC_KEY,
         'push_enabled': subscriptions.exists(),
         'subscriptions': [
@@ -189,7 +190,7 @@ def notification_preferences(request):
 
 
 @api_methods('POST', 'DELETE')
-@api_user_required
+@api_user_required(allow_pending=True)
 def push_subscriptions(request):
     body = _json_body(request)
     if body is None:
@@ -201,7 +202,7 @@ def push_subscriptions(request):
         return success({'removed': removed})
     try:
         subscription = notification_service.register_push_subscription(
-            request.user, body,
+            request.user, body, expo_web=body.get('client') == 'expo-web',
         )
     except notification_service.InvalidPushSubscription:
         return error('invalid_subscription', 'Invalid push subscription.', 400)

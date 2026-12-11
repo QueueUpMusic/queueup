@@ -2,7 +2,8 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.contrib.auth.models import User
-from django.db import models
+from django.db import models, transaction
+from django.utils import timezone
 
 from ..models import AchievementUnlock, PushSubscription, Submission, Season
 from .recaps import recap_eligible_user_ids
@@ -18,7 +19,8 @@ class InvalidPushSubscription(Exception):
     pass
 
 
-def register_push_subscription(user, data):
+@transaction.atomic
+def register_push_subscription(user, data, *, expo_web=False):
     try:
         keys = data['keys']
         endpoint = data['endpoint']
@@ -26,10 +28,18 @@ def register_push_subscription(user, data):
         auth = keys['auth']
     except (KeyError, TypeError):
         raise InvalidPushSubscription
-    subscription, _ = PushSubscription.objects.update_or_create(
+    subscription, created = PushSubscription.objects.select_for_update().get_or_create(
         endpoint=endpoint,
         defaults={'user': user, 'p256dh': p256dh, 'auth': auth},
     )
+    if expo_web and (subscription.expo_web_enabled_at is None or subscription.user_id != user.pk):
+        subscription.expo_web_enabled_at = timezone.now()
+        subscription.save(update_fields=['expo_web_enabled_at'])
+    if not created:
+        subscription.user = user
+        subscription.p256dh = p256dh
+        subscription.auth = auth
+        subscription.save(update_fields=['user', 'p256dh', 'auth', 'updated_at'])
     return subscription
 
 

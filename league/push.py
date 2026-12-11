@@ -2,16 +2,21 @@ import json
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from pywebpush import WebPushException, webpush
 
 from .models import NotificationDelivery, PushSubscription
 
 
-def send_push(subscriptions, event_key, title, body, url='/home/', stderr=None):
+def send_push(subscriptions, event_key, title, body, url='/home/', stderr=None, *, event_at=None):
     totals = {'sent': 0, 'skipped': 0, 'removed': 0, 'failed': 0}
     if not settings.WEBPUSH_PRIVATE_KEY or not settings.WEBPUSH_PUBLIC_KEY:
         return totals
     payload = json.dumps({'title': title, 'body': body, 'url': url, 'tag': event_key})
+    if event_at is not None:
+        subscriptions = subscriptions.filter(
+            Q(expo_web_enabled_at__isnull=True) | Q(expo_web_enabled_at__lte=event_at),
+        )
     for subscription in subscriptions.iterator():
         try:
             with transaction.atomic():
@@ -48,5 +53,7 @@ def send_push(subscriptions, event_key, title, body, url='/home/', stderr=None):
     return totals
 
 
-def send_user_push(user, event_key, title, body, url='/home/', stderr=None):
-    return send_push(PushSubscription.objects.filter(user=user), event_key, title, body, url, stderr)
+def send_user_push(user, event_key, title, body, url='/home/', stderr=None, *, event_at=None):
+    return send_push(
+        PushSubscription.objects.filter(user=user), event_key, title, body, url, stderr, event_at=event_at,
+    )

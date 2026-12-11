@@ -294,6 +294,7 @@ class PushSubscription(models.Model):
     endpoint = models.TextField(unique=True)
     p256dh = models.TextField()
     auth = models.TextField()
+    expo_web_enabled_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

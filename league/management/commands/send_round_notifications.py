@@ -18,15 +18,15 @@ from django.contrib.auth.models import User
 class Command(BaseCommand):
     help = 'Send due QueueUp web and native push notifications.'
 
-    def send(self, subscriptions, event_key, title, body, url='/home/'):
-        return send_push(subscriptions, event_key, title, body, url, self.stderr)
+    def send(self, subscriptions, event_key, title, body, url='/home/', *, event_at=None):
+        return send_push(subscriptions, event_key, title, body, url, self.stderr, event_at=event_at)
 
     def send_all(self, event_key, title, body, url='/home/'):
         audience = global_notification_audience()
         return self.send(audience, event_key, title, body, url)
 
-    def send_user(self, user, event_key, title, body, url='/stats/'):
-        return send_user_push(user, event_key, title, body, url, self.stderr)
+    def send_user(self, user, event_key, title, body, url='/stats/', *, event_at=None):
+        return send_user_push(user, event_key, title, body, url, self.stderr, event_at=event_at)
 
     def send_native(self, users, event_key, title, body, url='/home/', event_at=None):
         try:
@@ -51,6 +51,7 @@ class Command(BaseCommand):
                     event.title,
                     event.body,
                     event.url,
+                    event_at=event.actionable_at,
                 ))
                 merge(self.send_native(native_audience_for_round_event(rnd, event.event_key), event.event_key, event.title, event.body, event.url, event.actionable_at))
 
@@ -61,6 +62,7 @@ class Command(BaseCommand):
                 event.title,
                 event.body,
                 event.url,
+                event_at=event.actionable_at,
             )
             merge(result)
             native = self.send_native(event.user, event.event_key, event.title, event.body, event.url, event.actionable_at)
@@ -70,7 +72,10 @@ class Command(BaseCommand):
                 event.unlock.save(update_fields=['notification_sent_at'])
 
         for event in recap_notification_events(now):
-            merge(self.send(event.subscriptions, event.event_key, event.title, event.body, event.url))
+            merge(self.send(
+                event.subscriptions, event.event_key, event.title, event.body, event.url,
+                event_at=event.actionable_at,
+            ))
             season_id = event.event_key.split(':')[1]
             native_url = f'/season/{season_id}/recap'
             user = User.objects.filter(pk=event.event_key.rsplit(':', 1)[-1])
