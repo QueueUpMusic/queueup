@@ -1,3 +1,4 @@
+from html import escape
 from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
@@ -26,6 +27,10 @@ class ExpoAccountTests(TestCase):
         self.assertEqual(request.json(), unknown.json())
         self.assertEqual(len(mail.outbox), 1)
         link = next(line for line in mail.outbox[0].body.splitlines() if line.startswith('https://'))
+        html = mail.outbox[0].alternatives[0]
+        self.assertEqual(html.mimetype, 'text/html')
+        self.assertIn(f'href="{escape(link, quote=True)}"', html.content)
+        self.assertIn('return to the app afterward', html.content)
         url = urlsplit(link)
         self.assertEqual(url.netloc, 'app.example.com')
         self.assertEqual(url.path, '/reset-password')

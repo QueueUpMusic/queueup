@@ -111,6 +111,7 @@ def request_password_reset(request):
         use_https=request.is_secure(),
         subject_template_name='league/password_reset_subject.txt',
         email_template_name='league/password_reset_email.txt',
+        html_email_template_name='league/password_reset_email.html',
         extra_email_context={'expo_web_origin': settings.EXPO_WEB_ORIGIN},
     )
     return success()

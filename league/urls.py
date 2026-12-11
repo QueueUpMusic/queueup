@@ -25,6 +25,7 @@ urlpatterns = [
     path('password-reset/', PasswordResetView.as_view(
         template_name='league/password_reset_form.html',
         email_template_name='league/password_reset_email.txt',
+        html_email_template_name='league/password_reset_email.html',
         subject_template_name='league/password_reset_subject.txt',
     ), name='password_reset'),
     path('password-reset/sent/', PasswordResetDoneView.as_view(
