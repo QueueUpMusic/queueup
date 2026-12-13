@@ -1,8 +1,33 @@
 from django.contrib.auth.models import User
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Avg
 from django.utils import timezone
+
+
+APP_VERSION_FORMAT = r'\A[0-9]{1,8}(?:\.[0-9]{1,8}){1,2}\Z'
+
+
+class MobileAppUpdate(models.Model):
+    class Platform(models.TextChoices):
+        IOS = 'ios', 'iOS'
+        ANDROID = 'android', 'Android'
+
+    platform = models.CharField(max_length=8, choices=Platform.choices, unique=True)
+    enabled = models.BooleanField(default=False)
+    target_version = models.CharField(
+        max_length=26,
+        validators=[RegexValidator(APP_VERSION_FORMAT, 'Enter a version like 1.4 or 1.4.0.')],
+        help_text='Older versions will see the update prompt. Enable this after the update is available in the store.',
+    )
+    message = models.CharField(
+        max_length=300,
+        blank=True,
+        help_text='Leave blank to use the default update message.',
+    )
+
+    def __str__(self):
+        return f'{self.get_platform_display()} update to {self.target_version}'
 
 
 class AnonymousParticipant(models.Model):

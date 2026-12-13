@@ -24,6 +24,7 @@ urlpatterns = [
     path('onboarding/native-push-prompt/', account_views.acknowledge_native_push_prompt, name='native-push-prompt'),
     path('notifications/', account_views.notification_preferences, name='notifications'),
     path('push/subscriptions/', account_views.push_subscriptions, name='push-subscriptions'),
+    path('mobile/update/', views.mobile_app_update, name='mobile-app-update'),
     path('mobile/push/register/', account_views.register_native_push, name='mobile-push-register'),
     path('mobile/push/unregister/', account_views.unregister_native_push, name='mobile-push-unregister'),
     path('mobile/push/disable/', account_views.disable_native_push, name='mobile-push-disable'),

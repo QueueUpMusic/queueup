@@ -1,6 +1,10 @@
 from django.contrib import admin
-from .models import (AchievementUnlock, Badge, NotificationDelivery, PushSubscription, Round, Season,
+from .models import (AchievementUnlock, Badge, MobileAppUpdate, NotificationDelivery, PushSubscription, Round, Season,
                      SeasonWelcome, SpotifyConnection, Submission, UserBadge, UserProfile, Vote)
+
+@admin.register(MobileAppUpdate)
+class MobileAppUpdateAdmin(admin.ModelAdmin):
+    list_display = ('platform', 'target_version', 'enabled')
 
 @admin.register(Season)
 class SeasonAdmin(admin.ModelAdmin):
